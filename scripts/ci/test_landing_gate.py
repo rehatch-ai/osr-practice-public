@@ -473,10 +473,19 @@ class CiFile(unittest.TestCase):
         self.assertIn('branches: [develop, main, "feature/**", "release/*"]', on)  # the same bases as ci.yml's pull_request
         self.assertIn('  pull_request:\n    branches: [develop, main, "feature/**", "release/*"]\n', self.ci)
 
+    def test_the_workflow_declares_no_concurrency_key(self):
+        # a pull request's copy of this file that declares a group could cancel the base copy's run (same-repo pull requests run both)
+        wf = (Path(__file__).resolve().parent.parent.parent / ".github" / "workflows" / "landing-gate.yml").read_text(encoding="utf-8")
+        for line in wf.splitlines():
+            self.assertFalse(line.lstrip().startswith("concurrency:"), line)
+            self.assertNotIn("cancel-in-progress", line.split("#")[0])
+        self.assertIn("statuses: read", wf)
+
     def test_the_job_is_read_only_runs_the_base_copy_and_never_skips_by_a_missing_file(self):
         j = self.code()
         self.assertIn("pull-requests: read", j)
-        self.assertNotRegex(j, r"(contents|pull-requests|issues): write")
+        self.assertIn("statuses: read", j)  # the license/cla commit status of the outside head: a private repo answers 403 without it
+        self.assertNotRegex(j, r"(?m)^\s*[a-z-]+: write")  # no write permission at all
         self.assertIn("github.event.pull_request.base.sha", j)
         self.assertIn("persist-credentials: false", j)
         self.assertRegex(j, r"actions/checkout@[0-9a-f]{40}")
