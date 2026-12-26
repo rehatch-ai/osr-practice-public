@@ -19,4 +19,4 @@ jobs:
     permissions:
       contents: read
     steps:
-      - run: echo "practice stand-in for the CI merge gate: no product source, always green"
+      - run: 'echo "practice stand-in for the CI merge gate; no product source, always green"'
