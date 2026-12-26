@@ -32,6 +32,9 @@ name: Landing gate
 # reads the new data. It fails on an error, never passes on one. Hosted runner only:
 # no variable of the repo chooses it. `pull_request`, never `pull_request_target` (R5).
 # ci.yml's `merge gate` does not wait for it: it is to be a required check of its own (once the ruleset above is applied).
+#
+# NO `concurrency:` KEY, on purpose: on a same-repo pull request the pull request's own copy of this file and the organization-required copy
+# (read from the base branch) both run; a copy that declares any group could cancel the base run. A workflow with no group cannot be cancelled.
 
 on:
   pull_request:
@@ -39,10 +42,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   landing-gate:
@@ -52,6 +51,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      # the gate reads the license/cla commit status of the outside head; a private repo answers 403 without this
+      statuses: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
